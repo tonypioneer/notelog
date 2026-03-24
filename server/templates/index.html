@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block header_right %}
+  <span class="count">{{ notes | length }} 条笔记</span>
+{% endblock %}
+
+{% block content %}
+{% if notes %}
+  <div class="note-list">
+    {% for n in notes %}
+    <a class="note-card" href="/note/{{ n.id }}">
+      <div class="body">
+        <div class="title">{{ n.text or '（无文字）' }}</div>
+        <div class="meta">
+          <span>📅 {{ n.date }}</span>
+          <span>🕐 {{ n.time }}</span>
+          {% if n.weather %}<span>{{ n.weather }} {{ n.temperature }}</span>{% endif %}
+          {% if n.address %}<span>📍 {{ n.address | truncate(30) }}</span>{% endif %}
+          {% if n.photo_count > 0 %}<span>🖼 {{ n.photo_count }} 张照片</span>{% endif %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty">
+    <div class="icon">📝</div>
+    <p>还没有笔记</p>
+    <p style="margin-top:6px;font-size:.88rem">
+      在 iPhone 上运行 <strong>NoteLogUpload</strong> 快捷指令，<br>
+      POST 地址设为：
+    </p>
+    <code>http://{{ local_ip }}:8080/api/log</code>
+  </div>
+{% endif %}
+{% endblock %}

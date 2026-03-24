@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}笔记 #{{ note.id }} – NoteLog{% endblock %}
+
+{% block content %}
+<a class="back-link" href="/">← 返回列表</a>
+
+<div class="detail-card">
+  <div class="note-text">{{ note.text or '（无文字）' }}</div>
+
+  <div class="info-grid">
+    <div class="info-item">
+      <div class="label">日期</div>
+      <div class="value">{{ note.date }}</div>
+    </div>
+    <div class="info-item">
+      <div class="label">时间</div>
+      <div class="value">{{ note.time }}</div>
+    </div>
+    {% if note.weather %}
+    <div class="info-item">
+      <div class="label">天气</div>
+      <div class="value">{{ note.weather }}，{{ note.temperature }}</div>
+    </div>
+    {% endif %}
+    {% if note.address %}
+    <div class="info-item">
+      <div class="label">地址</div>
+      <div class="value">{{ note.address }}</div>
+    </div>
+    {% endif %}
+    {% if note.latitude and note.longitude %}
+    <div class="info-item">
+      <div class="label">经纬度</div>
+      <div class="value">
+        <a href="https://maps.apple.com/?ll={{ note.latitude }},{{ note.longitude }}&q=NoteLog"
+           target="_blank" rel="noopener">
+          {{ note.latitude }}, {{ note.longitude }} ↗
+        </a>
+      </div>
+    </div>
+    {% endif %}
+    <div class="info-item">
+      <div class="label">记录时间</div>
+      <div class="value">{{ note.created_at }}</div>
+    </div>
+  </div>
+
+  {% if photos %}
+  <div class="photos-section">
+    <h3>照片（{{ photos | length }}）</h3>
+    <div class="photo-grid">
+      {% for p in photos %}
+      <img src="/photos/{{ p.filename }}"
+           alt="photo"
+           loading="lazy"
+           onclick="openLightbox(this.src)">
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="actions-bar">
+    <button class="btn-delete" onclick="deleteNote({{ note.id }})">删除此笔记</button>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="">
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openLightbox(src) {
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox').classList.add('active');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('active');
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeLightbox();
+});
+function deleteNote(id) {
+  if (!confirm('确认删除此笔记？删除后不可恢复。')) return;
+  fetch('/api/note/' + id, { method: 'DELETE' })
+    .then(r => r.json())
+    .then(() => window.location.href = '/')
+    .catch(() => alert('删除失败'));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,80 @@
+/*
+  记录文字 + 日期时间 + 经纬度 + 地址 + 天气 + 可选照片 → JSON POST
+  导入快捷指令后按提示填写服务器 URL；首次运行授予定位、照片、天气等权限。
+*/
+
+#define glyph pencil
+#define color lightBlue
+#define name NoteLogUpload
+
+#question serverURL "POST 服务器完整 URL（须含 http:// 或 https://）" "http://192.168.1.1:8580/log"
+
+#include 'actions/calendar'
+#include 'actions/crypto'
+#include 'actions/location'
+#include 'actions/photos'
+#include 'actions/scripting'
+#include 'actions/text'
+#include 'actions/web'
+
+// 1) 文字记录
+@note = rawAction("is.workflow.actions.ask", {
+    "WFAskActionPrompt": "记录内容",
+    "WFInputType": "Text",
+    "WFAskActionDefaultAnswer": ""
+})
+
+// 2) 日期与时间
+const now = currentDate()
+const dateStr = formatDate(now, "Custom", "yyyy-MM-dd")
+const timeStr = formatTime(now, "Medium")
+
+// 3) 位置与地址
+const loc = getCurrentLocation()
+const lat = getLocationDetail(loc, "Latitude")
+const lon = getLocationDetail(loc, "Longitude")
+const street = getLocationDetail(loc, "Street")
+const city = getLocationDetail(loc, "City")
+const state = getLocationDetail(loc, "State")
+const region = getLocationDetail(loc, "Region")
+const placeName = getLocationDetail(loc, "Name")
+@address = "{street}, {city}, {state}, {region}, {placeName}"
+
+// 4) 天气（基于当前位置）
+const wx = getCurrentWeather()
+const wxCondition = getWeatherDetail(wx, "Condition")
+const wxTemp = getWeatherDetail(wx, "Temperature")
+
+// 5) 可选从照片库选取照片（用菜单让用户决定，避免取消时终止快捷指令）
+@photosJoined = ""
+@photoCount = "0"
+@addPhotoOptions = list("选择照片", "跳过")
+@addPhotoChoice = chooseFromList(addPhotoOptions, "是否添加照片？")
+if addPhotoChoice == "选择照片" {
+    @selectedPhotos = selectPhotos(true)
+    for item in selectedPhotos {
+        const oneB64 = base64Encode(item)
+        @photosJoined += "{oneB64}|||"
+    }
+    @photoCount = count(selectedPhotos)
+}
+
+// 6) 将导入问题的 URL 转为 URL 类型，防止 Rich Text → URL 转换失败
+const cleanURL = url(serverURL)
+
+// 7) JSON POST
+const response = jsonRequest(cleanURL, "POST", {
+    "text": "{note}",
+    "date": "{dateStr}",
+    "time": "{timeStr}",
+    "latitude": "{lat}",
+    "longitude": "{lon}",
+    "address": "{address}",
+    "weatherCondition": "{wxCondition}",
+    "temperature": "{wxTemp}",
+    "photoCount": "{photoCount}",
+    "photosBase64Joined": "{photosJoined}"
+}, {})
+
+showNotification("笔记已上传成功", "NoteLog")
+quicklook(response)
